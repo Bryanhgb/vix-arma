@@ -1,0 +1,128 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[french]{babel}
+\usepackage{amsmath,booktabs,graphicx,float,hyperref}
+\usepackage[margin=2.2cm]{geometry}
+\newcommand{\fig}[2]{\begin{figure}[H]\centering\includegraphics[width=#1\linewidth]{output/figures/#2}}
+\newcommand{\tab}[1]{\input{output/tables/#1}}
+\title{Peut-on modéliser et prévoir le VIX par un processus ARMA ?}
+\author{Nom Prénom 1 \and Nom Prénom 2}
+\date{Séries chronologiques -- M2 IFMA, Sorbonne Université}
+\begin{document}
+\maketitle
+
+\section{Données et question}
+Le VIX, calculé par le Cboe à partir des prix d'options sur le S\&P~500, mesure la
+volatilité anticipée par le marché à un horizon de 30 jours, en points de volatilité
+annualisée [2]. Nous utilisons les clôtures quotidiennes du 4 janvier 2010 au
+28 décembre 2026, issues du fichier historique du Cboe via un miroir public [5].
+Question : un modèle linéaire stationnaire prévoit-il le VIX mieux qu'une marche aléatoire ?
+
+La table~\ref{t:ctl} résume les contrôles. Le seul écart de plus de quatre jours
+calendaires (autour du 26 octobre 2012) correspond à la fermeture des marchés lors de
+l'ouragan Sandy. Aucune valeur n'est imputée. La série est indexée en séances, et non en jours
+calendaires. L'apprentissage couvre 2010--2022 et le test 2023--2026 ; tous les choix de
+modèle sont faits sur l'apprentissage.
+\begin{table}[H]\centering\tab{controles}\caption{Contrôles de qualité.}\label{t:ctl}\end{table}
+
+\section{Transformation et stationnarité}
+\fig{.95}{series.pdf}\caption{VIX et son logarithme ; le trait rouge sépare apprentissage et test.}\label{f:serie}\end{figure}
+La figure~\ref{f:serie} montre des pics brusques suivis d'un retour progressif. La dispersion
+mensuelle croît avec le niveau (figure~\ref{f:var}). Le logarithme réduit nettement cette
+liaison sans la supprimer (table~\ref{t:var}) : nous travaillons avec $X_t=\log \mathrm{VIX}_t$.
+\fig{.8}{variance.pdf}\caption{Écart-type mensuel en fonction de la moyenne mensuelle.}\label{f:var}\end{figure}
+\begin{table}[H]\centering\tab{variance}\caption{Corrélation entre moyenne et écart-type mensuels.}\label{t:var}\end{table}
+
+La pente d'une tendance linéaire sur l'apprentissage est d'environ $0{,}01$ par an, avec
+$R^2\approx 0{,}01$. Nous ne retirons pas de tendance. Par sous-périodes (table~\ref{t:sp}),
+$\hat\rho(1)$ reste proche, mais la moyenne et la variance varient : la stationnarité est une
+approximation de travail et non un fait établi.
+\begin{table}[H]\centering\tab{sous_periodes}\caption{Moments de $X_t$ par sous-période.}\label{t:sp}\end{table}
+
+L'ACF de $X_t$ décroît lentement (figure~\ref{f:acf}), ce qui est compatible avec un processus
+très persistant comme avec une racine unitaire. En complément hors cours, un test de
+Dickey--Fuller augmenté [3] sur la série désaisonnalisée (constante, 5 retards) donne la
+statistique de la table~\ref{t:pers}, inférieure à la valeur critique asymptotique à 5~\%
+($-2{,}86$). Sous les hypothèses du test, la racine unitaire est rejetée. Les innovations étant
+hétéroscédastiques (section~\ref{s:diag}), nous comparons malgré tout un modèle en niveau et un
+modèle en différences.
+\fig{.95}{acf_niveau.pdf}\caption{ACF et PACF de $X_t$ et de $\Delta X_t$ (apprentissage).}\label{f:acf}\end{figure}
+
+\section{Saisonnalité}
+Les variations moyennes diffèrent selon le jour : hausse le lundi, baisse le vendredi
+(table~\ref{t:jour}). Les statistiques $t$ sont indicatives, car elles supposent des variations
+indépendantes et de même variance. Une explication possible tient au calcul du VIX en temps
+calendaire, les week-ends contribuant peu à la variance réalisée ; nous ne la testons pas.
+\begin{table}[H]\centering\tab{jours}\caption{Variation moyenne de $X_t$ par jour (apprentissage).}\label{t:jour}\end{table}
+Nous appliquons la décomposition $X_t=m_t+s_{j(t)}+Z_t$ : $m_t$ est estimée par moyenne mobile
+centrée d'ordre 5, puis $s_j$ par la moyenne des écarts du jour $j$, centrée. Nous modélisons
+$Y_t=X_t-s_{j(t)}$. Le jour est lu sur le calendrier, car les jours fériés rompent la période 5.
+\fig{.9}{saisonnalite.pdf}\caption{Coefficients saisonniers et ACF de $\Delta Y_t$.}\label{f:sais}\end{figure}
+Les coefficients sont petits (de l'ordre de 1~\%, figure~\ref{f:sais}). La figure~\ref{f:mois}
+ne met pas en évidence de profil mensuel marqué au regard de la dispersion entre années.
+\fig{.75}{mensuel.pdf}\caption{Moyennes mensuelles de $X_t$, centrées par année.}\label{f:mois}\end{figure}
+
+\section{Modèles ARMA}
+Pour $0\le p,q\le 4$, nous estimons les ARMA$(p,q)$ par maximum de vraisemblance gaussienne
+(fonction \texttt{arima} de R) et retenons le BIC minimal parmi les modèles causaux et
+inversibles. Les tables~\ref{t:gn} et~\ref{t:gd} donnent les meilleurs candidats.
+\begin{table}[H]\centering\tab{grille_niveau}\caption{Sélection sur $Y_t$.}\label{t:gn}\end{table}
+\begin{table}[H]\centering\tab{grille_diff}\caption{Sélection sur $\Delta Y_t$.}\label{t:gd}\end{table}
+Le modèle retenu en niveau est un ARMA(2,1) (table~\ref{t:coef}) ; en différences, un ARMA(1,1).
+Les modèles suivants sont à environ 8 points de BIC en niveau, mais à moins de 2 points en différences, où l'ordre n'est pas tranché.
+\begin{table}[H]\centering\tab{coefficients}\caption{ARMA(2,1) sur $Y_t$ (\texttt{intercept} désigne la moyenne).}\label{t:coef}\end{table}
+La racine AR dominante est proche de 1 (table~\ref{t:pers}), soit une demi-vie d'environ
+53 séances pour la composante lente. La seconde est proche de l'opposé du coefficient MA, ce qui
+indique une quasi-compensation entre parties AR et MA.
+\begin{table}[H]\centering\tab{persistance}\caption{Persistance.}\label{t:pers}\end{table}
+Comme contrôle de nos fonctions, les trois estimateurs d'un AR(3) coïncident à $10^{-3}$ près
+(table~\ref{t:est}).
+\begin{table}[H]\centering\tab{estimateurs}\caption{Estimateurs d'un AR(3) sur $Y_t$.}\label{t:est}\end{table}
+
+\section{Diagnostic des résidus}\label{s:diag}
+\fig{.95}{residus.pdf}\caption{Résidus de l'ARMA(2,1).}\label{f:res}\end{figure}
+\begin{table}[H]\centering\tab{ljung_box}\caption{Tests de Ljung--Box.}\label{t:lb}\end{table}
+Le test de Ljung--Box ne rejette pas la décorrélation des résidus, mais la rejette très
+fortement pour leurs carrés (table~\ref{t:lb}, figure~\ref{f:res}). Les résidus ne peuvent donc
+pas être considérés comme un bruit fort. Leur asymétrie (environ $1{,}45$) et leur kurtosis
+(environ $10{,}3$) écartent aussi l'hypothèse gaussienne : les fortes hausses sont plus
+fréquentes que les fortes baisses. L'estimation s'interprète alors comme un
+quasi-maximum de vraisemblance et les écarts-types de la table~\ref{t:coef} sont à prendre avec
+prudence.
+
+\section{Prévision hors échantillon}
+Les paramètres sont figés à fin 2022. À chaque date du test, nous prévoyons à 1, 5 et 21
+séances. Les références sont la marche aléatoire ($\hat X_{t+h}=X_t$) et la moyenne
+d'apprentissage. Les erreurs portent sur $\log$ VIX.
+\begin{table}[H]\centering\tab{previsions}\caption{Erreurs de prévision, 2023--2026.}\label{t:prev}\end{table}
+L'ARMA en niveau réduit la RMSE de la marche aléatoire d'environ 2~\% à 1 séance, 7~\% à 5 et
+12~\% à 21 (table~\ref{t:prev}). Le test de Diebold--Mariano [4] rejette l'égalité des erreurs
+quadratiques à 5~\% pour ce modèle (table~\ref{t:dm}). Les p-valeurs sont indicatives : les
+erreurs se chevauchent et les modèles sont proches d'être emboîtés.
+\begin{table}[H]\centering\tab{dm}\caption{Diebold--Mariano contre la marche aléatoire (positif : ARMA meilleur).}\label{t:dm}\end{table}
+La désaisonnalisation ne change pas la RMSE de façon détectable (table~\ref{t:abl}) : l'effet
+jour, visible en apprentissage, est trop faible devant le bruit pour améliorer la prévision.
+\begin{table}[H]\centering\tab{ablation}\caption{RMSE du modèle en niveau avec et sans saisonnalité.}\label{t:abl}\end{table}
+La couverture des intervalles gaussiens est proche de 95~\% à 1 et 5 séances, mais les sorties
+sont plus souvent par le haut (table~\ref{t:couv}, figure~\ref{f:prev}). À 21 séances
+l'intervalle est trop large sur cette période.
+\begin{table}[H]\centering\tab{couverture}\caption{Intervalles à 95~\%.}\label{t:couv}\end{table}
+\fig{.9}{prevision.pdf}\caption{Prévisions à une séance en 2025.}\label{f:prev}\end{figure}
+
+\section{Conclusion}
+Sur ces données, un ARMA(2,1) sur le logarithme du VIX capte le retour vers la moyenne et fait
+un peu mieux qu'une marche aléatoire, surtout à 5 et 21 séances. Il ne décrit ni la variance
+conditionnelle ni l'asymétrie des chocs. Ce gain statistique ne constitue pas une stratégie
+rentable : le VIX n'est pas directement négociable et les contrats à terme intègrent déjà une
+partie du retour à la moyenne, ce que nous n'étudions pas. Suites possibles : modèle de variance
+conditionnelle, lois à queues épaisses, ré-estimation glissante.
+
+\begin{thebibliography}{9}
+\bibitem{bd} P. J. Brockwell, R. A. Davis, \emph{Introduction to Time Series and Forecasting}, 3e éd., Springer, 2016.
+\bibitem{cboe} Cboe, \emph{VIX Index} : méthodologie et historique, \url{https://www.cboe.com/tradable_products/vix/}.
+\bibitem{df} D. A. Dickey, W. A. Fuller, \emph{JASA}, 74, 427--431, 1979.
+\bibitem{dm} F. X. Diebold, R. S. Mariano, \emph{J. Business \& Economic Statistics}, 13(3), 253--263, 1995.
+\bibitem{data} Dépôt \texttt{datasets/finance-vix}, \url{https://github.com/datasets/finance-vix}.
+\end{thebibliography}
+\end{document}

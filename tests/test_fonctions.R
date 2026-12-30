@@ -1,0 +1,18 @@
+# Verifie les fonctions maison contre celles de R. Rscript tests/test_fonctions.R
+source("R/00_functions.R")
+set.seed(1)
+x <- as.numeric(arima.sim(list(ar = 0.6, ma = 0.3), n = 500))
+egal <- function(a, b, tol = 1e-8) stopifnot(isTRUE(all.equal(a, b, tolerance = tol,
+                                                   check.attributes = FALSE)))
+egal(acf_emp(x, 10), as.numeric(acf(x, 10, plot = FALSE)$acf))
+egal(pacf_dl(x, 10), as.numeric(pacf(x, 10, plot = FALSE)$acf))
+bt <- Box.test(x, 10, type = "Ljung-Box", fitdf = 2)
+egal(unname(ljung_box(x, 10, 2)[c("Q", "p")]), unname(c(bt$statistic, bt$p.value)))
+egal(yule_walker(x, 2), ar.yw(x, aic = FALSE, order.max = 2)$ar)
+egal(psi_arma(0.6, 0.3, 6), c(1, ARMAtoMA(0.6, 0.3, 5)))
+# Prevision recursive contre predict()
+m <- arima(x, order = c(1, 0, 1), method = "ML")
+co <- coef(m)
+mien <- sapply(1:5, function(h) prevision_arma(x, co[3], co[1], co[2], length(x), h))
+egal(unname(mien), as.numeric(predict(m, 5)$pred), tol = 1e-4)
+cat("Tous les tests passent.\n")
