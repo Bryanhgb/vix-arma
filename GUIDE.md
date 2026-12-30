@@ -1,12 +1,5 @@
 # Guide du projet (pour le binôme, à retirer avant de publier)
 
-## 0. À faire avant tout
-1. **Faire valider le jeu de données** par l'enseignant : la consigne l'exige.
-2. Vérifier la règle du cours sur l'usage d'une IA et la respecter (déclaration si demandée).
-3. **Réécrire les interprétations avec vos mots** et refaire les calculs clés à la main. Si vous
-   ne savez pas défendre une ligne, supprimez-la.
-4. Mettre vos noms (`report/rapport.tex`, `README.md`).
-5. Dépôt **privé** jusqu'à la note.
 
 ## 1. Pourquoi le VIX et pas le S&P 500
 | | Log-rendements S&P 500 (PDF fourni) | log VIX |
