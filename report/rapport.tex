@@ -35,9 +35,17 @@ ARMA$(p,q)$, diagnostic des résidus, puis évaluation hors échantillon (2023--
 horizons et discussion des limites du cadre linéaire.
 
 \section{Données et protocole}
-Nous utilisons les clôtures quotidiennes du VIX du 4 janvier 2010 au 28 décembre 2026, issues du
-fichier historique du Cboe via un miroir public~\cite{data}. Question directrice : un modèle
-linéaire stationnaire prévoit-il le logarithme du VIX mieux qu'une marche aléatoire ?
+Nous utilisons les données quotidiennes du VIX issues du fichier historique du Cboe via un miroir
+public~\cite{data}. Le fichier comporte cinq colonnes (\texttt{DATE}, \texttt{OPEN}, \texttt{HIGH},
+\texttt{LOW}, \texttt{CLOSE}) depuis 1990 ; nous retenons uniquement la clôture (\texttt{CLOSE}) sur
+la fenêtre du 4 janvier 2010 au 28 décembre 2026 (4\,306 séances). Nous chercherons à savoir dans
+quelle mesure un modèle linéaire stationnaire permet de prévoir le logarithme du VIX mieux qu'une
+marche aléatoire.
+
+Sur la période retenue, le VIX varie entre $9{,}14$ (novembre 2017) et $82{,}69$ (16 mars 2020),
+pour une médiane de $16{,}77$, une moyenne de $18{,}43$ et un écart-type de $6{,}72$ (quartiles à
+$13{,}91$ et $21{,}01$). La moyenne supérieure à la médiane reflète déjà une distribution asymétrique
+à droite, tirée par les épisodes de crise.
 
 La table~\ref{t:ctl} résume les contrôles. Le seul écart de plus de quatre jours
 calendaires (autour du 26 octobre 2012) correspond à la fermeture des marchés lors de
@@ -47,7 +55,7 @@ modèle sont faits sur l'apprentissage.
 \begin{table}[H]\centering\tab{controles}\caption{Contrôles de qualité.}\label{t:ctl}\end{table}
 
 \section{Transformation et stationnarité}
-\fig{.95}{series.pdf}\caption{VIX et son logarithme ; le trait rouge sépare apprentissage et test.}\label{f:serie}\end{figure}
+\fig{.90}{series.pdf}\caption{VIX et son logarithme ; le trait rouge sépare apprentissage et test.}\label{f:serie}\end{figure}
 La figure~\ref{f:serie} montre des pics brusques suivis d'un retour progressif. La dispersion
 mensuelle croît avec le niveau (figure~\ref{f:var}). Le logarithme réduit nettement cette
 liaison sans la supprimer (table~\ref{t:var}) : nous travaillons avec $X_t=\log \mathrm{VIX}_t$.
