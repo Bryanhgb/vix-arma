@@ -43,4 +43,4 @@ No R package needed beyond the base distribution.
 | `report/` | report (French) |
 | `data/` | frozen data snapshot and provenance |
 
-Course project, M2 IFMA (Sorbonne Université). Authors: *Name 1*, *Name 2*.
+Course project, M2 IFMA (Sorbonne Université). Authors: HONGBO Bryan, VALENTIN Hippolyte.
