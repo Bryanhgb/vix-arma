@@ -15,26 +15,24 @@
 \vspace{1em}
 
 \section{Introduction}
-Dans le cadre de ce projet, nous souhaitions appliquer les méthodes vues en cours de séries
-chronologiques à des données financières réelles. Les rendements quotidiens d'actions ou d'indices
-boursiers étant généralement très peu autocorrélés, ils offrent un terrain limité pour la
-modélisation linéaire. Nous avons donc choisi d'étudier l'indice \textbf{VIX}, dont la dynamique
-présente au contraire une persistance marquée et un comportement de retour vers la moyenne.
+Nous avons choisi d'étudier l'indice financier \textbf{VIX} parce que, contrairement aux rendements
+quotidiens d'actions ou d'indices boursiers qui sont quasiment non autocorrélés, cette série
+présente une forte persistance et un retour progressif vers la moyenne. Elle offre ainsi un cadre
+beaucoup plus pertinent pour une modélisation linéaire.
 
 Calculé par le Cboe (\emph{Chicago Board Options Exchange}) à partir des prix d'options sur
 l'indice S\&P~500 selon une méthodologie sans modèle adoptée en 2003, le VIX mesure la volatilité
 implicite annualisée anticipée par le marché à un horizon de 30 jours calendaires, exprimée en
-points de pourcentage~\cite{cboe}. Souvent qualifié d'« indice de la peur », il réagit par des
-pics brusques lors des épisodes de stress de marché, suivis d'un retour progressif vers des niveaux
-plus modérés.
+points de pourcentage~\cite{cboe}. Sa dynamique se caractérise par des pics brusques lors des
+épisodes de stress de marché, suivis d'un retour progressif vers des niveaux plus modérés.
 
-L'objectif de ce travail est d'évaluer dans quelle mesure un modèle linéaire stationnaire
-ARMA$(p,q)$ permet de décrire cette série et de la prévoir mieux qu'une référence naïve (marche
-aléatoire). La démarche suit les étapes du cours~\cite{bd}, en codant les outils de base à la main
-en R : présentation et contrôle qualité des données quotidiennes (2010--2026), transformation
-logarithmique et analyse de la stationnarité, détection d'une saisonnalité hebdomadaire, sélection
-et estimation de modèles ARMA$(p,q)$, diagnostic des résidus, puis évaluation hors échantillon
-(2023--2026) à plusieurs horizons et discussion des limites du cadre linéaire.
+L'objectif est d'évaluer dans quelle mesure le VIX peut être modélisé et prédit par des modèles de
+séries temporelles, en particulier face à une référence naïve (marche aléatoire). La démarche suit
+les étapes du cours~\cite{bd}, en codant les outils de base à la main en R : présentation et
+contrôle qualité des données quotidiennes (2010--2026), transformation logarithmique et analyse de
+la stationnarité, étude d'une saisonnalité hebdomadaire, sélection et estimation de modèles
+ARMA$(p,q)$, diagnostic des résidus, puis évaluation hors échantillon (2023--2026) à plusieurs
+horizons et discussion des limites du cadre linéaire.
 
 \section{Données et protocole}
 Nous utilisons les clôtures quotidiennes du VIX du 4 janvier 2010 au 28 décembre 2026, issues du
@@ -63,7 +61,7 @@ approximation de travail et non un fait établi.
 \begin{table}[H]\centering\tab{sous_periodes}\caption{Moments de $X_t$ par sous-période.}\label{t:sp}\end{table}
 
 L'ACF de $X_t$ décroît lentement (figure~\ref{f:acf}), ce qui est compatible avec un processus
-très persistant comme avec une racine unitaire. En complément hors cours, un test de
+très persistant comme avec une racine unitaire. Un test de
 Dickey--Fuller augmenté~\cite{df} sur la série désaisonnalisée (constante, 5 retards) donne la
 statistique de la table~\ref{t:pers}, inférieure à la valeur critique asymptotique à 5~\%
 ($-2{,}86$). Sous les hypothèses du test, la racine unitaire est rejetée. Les innovations étant
@@ -86,6 +84,17 @@ ne met pas en évidence de profil mensuel marqué au regard de la dispersion ent
 \fig{.75}{mensuel.pdf}\caption{Moyennes mensuelles de $X_t$, centrées par année.}\label{f:mois}\end{figure}
 
 \section{Modèles ARMA}
+Un processus stationnaire $(Y_t)$ de moyenne $\mu$ suit un modèle ARMA$(p,q)$ si, avec la convention
+de signe de la fonction \texttt{arima} de R,
+\[
+Y_t - \mu = \sum_{i=1}^{p} \phi_i (Y_{t-i} - \mu) + \varepsilon_t + \sum_{j=1}^{q} \theta_j \varepsilon_{t-j},
+\qquad \text{soit} \quad \Phi(B)(Y_t - \mu) = \Theta(B)\varepsilon_t,
+\]
+où $(\varepsilon_t)$ est un bruit blanc centré de variance $\sigma^2$, $B$ l'opérateur retard,
+$\Phi(z) = 1 - \sum_{i=1}^p \phi_i z^i$ et $\Theta(z) = 1 + \sum_{j=1}^q \theta_j z^j$. Le modèle
+est causal et inversible lorsque toutes les racines de $\Phi$ et $\Theta$ sont de module
+strictement supérieur à 1~\cite{bd}.
+
 Pour $0\le p,q\le 4$, nous estimons les ARMA$(p,q)$ par maximum de vraisemblance gaussienne
 (fonction \texttt{arima} de R) et retenons le BIC minimal parmi les modèles causaux et
 inversibles. Les tables~\ref{t:gn} et~\ref{t:gd} donnent les meilleurs candidats.
@@ -94,8 +103,8 @@ inversibles. Les tables~\ref{t:gn} et~\ref{t:gd} donnent les meilleurs candidats
 Le modèle retenu en niveau est un ARMA(2,1) (table~\ref{t:coef}) ; en différences, un ARMA(1,1).
 Les modèles suivants sont à environ 8 points de BIC en niveau, mais à moins de 2 points en différences, où l'ordre n'est pas tranché.
 \begin{table}[H]\centering\tab{coefficients}\caption{ARMA(2,1) sur $Y_t$ (\texttt{intercept} désigne la moyenne).}\label{t:coef}\end{table}
-La racine AR dominante est proche de 1 (table~\ref{t:pers}), soit une demi-vie d'environ
-53 séances pour la composante lente. La seconde est proche de l'opposé du coefficient MA, ce qui
+L'inverse de la racine AR dominante est proche de 1 (table~\ref{t:pers}), soit une demi-vie d'environ
+53 séances pour la composante lente. La seconde racine inverse est proche de l'opposé du coefficient MA ($-\hat\theta_1 \approx 0{,}87$), ce qui
 indique une quasi-compensation entre parties AR et MA.
 \begin{table}[H]\centering\tab{persistance}\caption{Persistance.}\label{t:pers}\end{table}
 Comme contrôle de nos fonctions, les trois estimateurs d'un AR(3) coïncident à $10^{-3}$ près
@@ -126,7 +135,11 @@ erreurs se chevauchent et les modèles sont proches d'être emboîtés.
 La désaisonnalisation ne change pas la RMSE de façon détectable (table~\ref{t:abl}) : l'effet
 jour, visible en apprentissage, est trop faible devant le bruit pour améliorer la prévision.
 \begin{table}[H]\centering\tab{ablation}\caption{RMSE du modèle en niveau avec et sans saisonnalité.}\label{t:abl}\end{table}
-La couverture des intervalles gaussiens est proche de 95~\% à 1 et 5 séances, mais les sorties
+En utilisant la représentation $\mathrm{MA}(\infty)$ du modèle causal ($Y_t - \mu = \sum_{j=0}^{\infty} \psi_j \varepsilon_{t-j}$, $\psi_0=1$), la variance de l'erreur de prévision à horizon $h$ vaut
+\[
+\mathrm{Var}\!\left(Y_{t+h} - \hat{Y}_{t+h\mid t}\right) = \sigma^2 \sum_{j=0}^{h-1} \psi_j^2,
+\]
+ce qui permet de construire des intervalles de prévision gaussiens à 95~\%. Leur couverture est proche de 95~\% à 1 et 5 séances, mais les sorties
 sont plus souvent par le haut (table~\ref{t:couv}, figure~\ref{f:prev}). À 21 séances
 l'intervalle est trop large sur cette période.
 \begin{table}[H]\centering\tab{couverture}\caption{Intervalles à 95~\%.}\label{t:couv}\end{table}
