@@ -1,4 +1,4 @@
-# Outils du cours, codes a la main (R de base uniquement).
+# Outils du cours.
 
 # Autocorrelation empirique rho(h), h = 0..H
 acf_emp <- function(x, H) {
