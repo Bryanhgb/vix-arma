@@ -11,13 +11,35 @@
 \date{Séries chronologiques -- M2 IFMA, Sorbonne Université}
 \begin{document}
 \maketitle
+\tableofcontents
+\vspace{1em}
 
-\section{Données et question}
-Le VIX, calculé par le Cboe à partir des prix d'options sur le S\&P~500, mesure la
-volatilité anticipée par le marché à un horizon de 30 jours, en points de volatilité
-annualisée [2]. Nous utilisons les clôtures quotidiennes du 4 janvier 2010 au
-28 décembre 2026, issues du fichier historique du Cboe via un miroir public [5].
-Question : un modèle linéaire stationnaire prévoit-il le VIX mieux qu'une marche aléatoire ?
+\section{Introduction}
+Dans le cadre de ce projet, nous souhaitions appliquer les méthodes vues en cours de séries
+chronologiques à des données financières réelles. Les rendements quotidiens d'actions ou d'indices
+boursiers étant généralement très peu autocorrélés, ils offrent un terrain limité pour la
+modélisation linéaire. Nous avons donc choisi d'étudier l'indice \textbf{VIX}, dont la dynamique
+présente au contraire une persistance marquée et un comportement de retour vers la moyenne.
+
+Calculé par le Cboe (\emph{Chicago Board Options Exchange}) à partir des prix d'options sur
+l'indice S\&P~500 selon une méthodologie sans modèle adoptée en 2003, le VIX mesure la volatilité
+implicite annualisée anticipée par le marché à un horizon de 30 jours calendaires, exprimée en
+points de pourcentage~\cite{cboe}. Souvent qualifié d'« indice de la peur », il réagit par des
+pics brusques lors des épisodes de stress de marché, suivis d'un retour progressif vers des niveaux
+plus modérés.
+
+L'objectif de ce travail est d'évaluer dans quelle mesure un modèle linéaire stationnaire
+ARMA$(p,q)$ permet de décrire cette série et de la prévoir mieux qu'une référence naïve (marche
+aléatoire). La démarche suit les étapes du cours~\cite{bd}, en codant les outils de base à la main
+en R : présentation et contrôle qualité des données quotidiennes (2010--2026), transformation
+logarithmique et analyse de la stationnarité, détection d'une saisonnalité hebdomadaire, sélection
+et estimation de modèles ARMA$(p,q)$, diagnostic des résidus, puis évaluation hors échantillon
+(2023--2026) à plusieurs horizons et discussion des limites du cadre linéaire.
+
+\section{Données et protocole}
+Nous utilisons les clôtures quotidiennes du VIX du 4 janvier 2010 au 28 décembre 2026, issues du
+fichier historique du Cboe via un miroir public~\cite{data}. Question directrice : un modèle
+linéaire stationnaire prévoit-il le logarithme du VIX mieux qu'une marche aléatoire ?
 
 La table~\ref{t:ctl} résume les contrôles. Le seul écart de plus de quatre jours
 calendaires (autour du 26 octobre 2012) correspond à la fermeture des marchés lors de
@@ -42,7 +64,7 @@ approximation de travail et non un fait établi.
 
 L'ACF de $X_t$ décroît lentement (figure~\ref{f:acf}), ce qui est compatible avec un processus
 très persistant comme avec une racine unitaire. En complément hors cours, un test de
-Dickey--Fuller augmenté [3] sur la série désaisonnalisée (constante, 5 retards) donne la
+Dickey--Fuller augmenté~\cite{df} sur la série désaisonnalisée (constante, 5 retards) donne la
 statistique de la table~\ref{t:pers}, inférieure à la valeur critique asymptotique à 5~\%
 ($-2{,}86$). Sous les hypothèses du test, la racine unitaire est rejetée. Les innovations étant
 hétéroscédastiques (section~\ref{s:diag}), nous comparons malgré tout un modèle en niveau et un
@@ -97,7 +119,7 @@ séances. Les références sont la marche aléatoire ($\hat X_{t+h}=X_t$) et la 
 d'apprentissage. Les erreurs portent sur $\log$ VIX.
 \begin{table}[H]\centering\tab{previsions}\caption{Erreurs de prévision, 2023--2026.}\label{t:prev}\end{table}
 L'ARMA en niveau réduit la RMSE de la marche aléatoire d'environ 2~\% à 1 séance, 7~\% à 5 et
-12~\% à 21 (table~\ref{t:prev}). Le test de Diebold--Mariano [4] rejette l'égalité des erreurs
+12~\% à 21 (table~\ref{t:prev}). Le test de Diebold--Mariano~\cite{dm} rejette l'égalité des erreurs
 quadratiques à 5~\% pour ce modèle (table~\ref{t:dm}). Les p-valeurs sont indicatives : les
 erreurs se chevauchent et les modèles sont proches d'être emboîtés.
 \begin{table}[H]\centering\tab{dm}\caption{Diebold--Mariano contre la marche aléatoire (positif : ARMA meilleur).}\label{t:dm}\end{table}
